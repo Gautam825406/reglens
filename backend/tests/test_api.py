@@ -177,3 +177,23 @@ def test_role_enforcement(client):
     assert client.get("/api/admin/users", headers=vh).status_code == 403
     assert client.get("/api/admin/users", headers=auth_headers(admin["token"])).status_code == 200
     assert client.post("/api/admin/seed", headers=vh).status_code == 403
+
+
+def test_demo_accounts_ensured_from_env(client, monkeypatch):
+    from app import main
+    from app.config import settings
+    # Off by default: nothing is created.
+    main.ensure_demo_accounts()
+    assert client.post("/api/auth/login", json={"email": "admin@reglens.demo", "password": "Admin@1234"}).status_code == 401
+    # A pre-existing viewer with a different password gets the configured role + password.
+    register(client, "Someone", "admin@reglens.demo", password="Other@12345")
+    monkeypatch.setattr(settings, "demo_admin_email", "admin@reglens.demo")
+    monkeypatch.setattr(settings, "demo_admin_password", "Admin@1234")
+    monkeypatch.setattr(settings, "demo_viewer_email", "demo@reglens.demo")
+    monkeypatch.setattr(settings, "demo_viewer_password", "Demo@1234")
+    main.ensure_demo_accounts()
+    main.ensure_demo_accounts()  # idempotent
+    a = client.post("/api/auth/login", json={"email": "admin@reglens.demo", "password": "Admin@1234"})
+    v = client.post("/api/auth/login", json={"email": "demo@reglens.demo", "password": "Demo@1234"})
+    assert a.status_code == 200 and a.json()["user"]["role"] == "admin"
+    assert v.status_code == 200 and v.json()["user"]["role"] == "viewer"

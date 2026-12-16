@@ -252,7 +252,7 @@ function Landing({ onStart, onLogin }: { onStart: () => void; onLogin: () => voi
 
 // ---------- Auth ----------
 const QUICK_ACCOUNTS = [
-  { label: "Admin", email: "admin@local.test", password: "Admin@12345", icon: "shield", tone: "" },
+  { label: "Admin", email: "admin@reglens.demo", password: "Admin@1234", icon: "shield", tone: "" },
   { label: "Demo viewer", email: "demo@reglens.demo", password: "Demo@1234", icon: "file", tone: "tone-teal" },
 ];
 function Auth({ onAuthed, goLanding }: { onAuthed: (u: any) => void; goLanding: () => void }) {

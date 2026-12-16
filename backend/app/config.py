@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     rate_limit_login_per_minute: int = 10
     rate_limit_ask_per_minute: int = 30
     seed_on_startup: bool = False
+    # Optional public demo accounts, ensured on startup (off unless both values are set).
+    # Their passwords are meant to be shown on the login page, so use them only with synthetic data.
+    demo_admin_email: str = ""
+    demo_admin_password: str = ""
+    demo_viewer_email: str = ""
+    demo_viewer_password: str = ""
 
     @property
     def demo_mode(self) -> bool:

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .config import settings
-from .database import get_db, init_db
+from .database import SessionLocal, get_db, init_db
 from .faithfulness import check_answer, split_claims
 from .generation import PROMPT_VERSION, generate_answer
 from .ingestion import ingest_document, parse_bytes, sha256_of
@@ -33,6 +33,36 @@ app = FastAPI(title="RegLens", version="1.0.0",
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list,
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 init_db()
+
+
+def ensure_demo_accounts():
+    """Create or refresh the optional demo accounts from DEMO_ADMIN_* / DEMO_VIEWER_* env vars.
+
+    Off by default. When set, the account always exists with exactly that role and
+    password, so the one-click login cards keep working even if the database was reset.
+    """
+    pairs = [("admin", "Demo Admin", settings.demo_admin_email, settings.demo_admin_password),
+             ("viewer", "Demo Viewer", settings.demo_viewer_email, settings.demo_viewer_password)]
+    db = SessionLocal()
+    try:
+        for role, name, email, password in pairs:
+            email = (email or "").strip().lower()
+            if not email or not password:
+                continue
+            user = db.query(models.User).filter_by(email=email).first()
+            if user is None:
+                db.add(models.User(name=name, email=email, password_hash=hash_password(password),
+                                   role=role, email_verified=True))
+            else:
+                user.role = role
+                if not verify_password(password, user.password_hash):
+                    user.password_hash = hash_password(password)
+        db.commit()
+    finally:
+        db.close()
+
+
+ensure_demo_accounts()
 
 # ---- rate limiting (in-memory sliding window, per IP) ----
 _buckets: dict[str, list[float]] = {}
